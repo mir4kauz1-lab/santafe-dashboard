@@ -277,7 +277,9 @@ export default function ProdutosPage() {
           >
             {/* Imagem do produto */}
             <div className="mb-4 flex items-center justify-center h-32">
-              {produto.imagem && produto.imagem.startsWith("http") ? (
+              {produto.imagem &&
+              (produto.imagem.startsWith("http") ||
+                produto.imagem.startsWith("/uploads")) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={produto.imagem}
