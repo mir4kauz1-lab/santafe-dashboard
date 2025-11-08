@@ -13,6 +13,16 @@ export async function POST() {
       });
     }
 
+    // Cria usuário admin
+    const admin = await prisma.usuario.create({
+      data: {
+        nome: "Administrador",
+        email: "admin@santafe.com",
+        senha: "admin123", // ATENÇÃO: Em produção, use bcrypt para hash da senha!
+        role: "admin",
+      },
+    });
+
     // Cria categorias
     const categorias = await prisma.categoria.createMany({
       data: [
@@ -199,9 +209,14 @@ export async function POST() {
       success: true,
       message: "Dados de exemplo criados com sucesso!",
       created: {
+        usuario: admin.email,
         categorias: categorias.count,
         produtos: produtos.count,
         clientes: clientes.count,
+      },
+      credentials: {
+        email: "admin@santafe.com",
+        senha: "admin123",
       },
     });
   } catch (error) {

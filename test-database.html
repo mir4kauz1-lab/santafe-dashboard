@@ -172,6 +172,9 @@
             <button class="btn-primary" onclick="seedDatabase()">
                 🌱 Popular Banco
             </button>
+            <button class="btn-secondary" onclick="testLogin()">
+                🔐 Testar Login
+            </button>
             <button class="btn-success" onclick="openDashboard()">
                 📊 Abrir Dashboard
             </button>
@@ -248,6 +251,38 @@
             } catch (error) {
                 resultEl.textContent = `Erro: ${error.message}\n\nCertifique-se de que o servidor está rodando em http://localhost:3000`;
                 showStatus('❌ Erro ao popular banco', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function testLogin() {
+            showLoading(true);
+            const resultEl = document.getElementById('result');
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@santafe.com',
+                        senha: 'admin123'
+                    })
+                });
+                const data = await response.json();
+
+                resultEl.textContent = JSON.stringify(data, null, 2);
+
+                if (data.success) {
+                    showStatus('✅ Login realizado com sucesso!', 'success');
+                } else {
+                    showStatus('❌ ' + data.message, 'error');
+                }
+            } catch (error) {
+                resultEl.textContent = `Erro: ${error.message}\n\nCertifique-se de que:\n1. O servidor está rodando\n2. O banco foi populado com o usuário admin`;
+                showStatus('❌ Erro ao testar login', 'error');
             } finally {
                 showLoading(false);
             }

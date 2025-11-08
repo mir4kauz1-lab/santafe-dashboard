@@ -8,13 +8,43 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Aqui você adicionará a lógica de autenticação
-    console.log("Login:", email, password);
-    // Após login bem-sucedido, redireciona para dashboard
-    router.push("/dashboard");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          senha: password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Salva dados do usuário no localStorage
+        localStorage.setItem("user", JSON.stringify(data.user));
+
+        // Redireciona para dashboard
+        router.push("/dashboard");
+      } else {
+        setError(data.message || "Erro ao fazer login");
+      }
+    } catch (err) {
+      setError("Erro ao conectar com o servidor");
+      console.error("Erro no login:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -55,9 +85,29 @@ export default function LoginPage() {
           <h2 className="text-2xl font-bold text-gray-800 mb-2">
             Bem-vindo de volta!
           </h2>
-          <p className="text-gray-600 mb-8">
+          <p className="text-gray-600 mb-4">
             Faça login para acessar o painel administrativo
           </p>
+
+          {/* Mensagem de erro */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
+          {/* Credenciais de teste */}
+          <div className="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-xs font-semibold text-blue-800 mb-1">
+              🔑 Credenciais de teste:
+            </p>
+            <p className="text-xs text-blue-700">
+              Email: <span className="font-mono">admin@santafe.com</span>
+            </p>
+            <p className="text-xs text-blue-700">
+              Senha: <span className="font-mono">admin123</span>
+            </p>
+          </div>
 
           <form onSubmit={handleLogin}>
             {/* Email Input */}
@@ -165,9 +215,17 @@ export default function LoginPage() {
             {/* Login Button */}
             <button
               type="submit"
-              className="w-full bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
+              disabled={loading}
+              className="w-full bg-violet-600 hover:bg-violet-700 disabled:bg-violet-400 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-[1.02] disabled:transform-none flex items-center justify-center gap-2"
             >
-              Entrar
+              {loading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Entrando...
+                </>
+              ) : (
+                "Entrar"
+              )}
             </button>
           </form>
 
