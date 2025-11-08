@@ -37,6 +37,10 @@ export default function ProdutosPage() {
   const [imagem, setImagem] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"url" | "upload">("url");
+  const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
 
   useEffect(() => {
     loadProdutos();
@@ -78,6 +82,9 @@ export default function ProdutosPage() {
     setEstoque("");
     setImagem("");
     setCategoriaId("");
+    setSelectedFile(null);
+    setPreviewUrl("");
+    setUploadMode("url");
     setShowModal(true);
   };
 
@@ -89,6 +96,9 @@ export default function ProdutosPage() {
     setEstoque(String(produto.estoque));
     setImagem(produto.imagem || "");
     setCategoriaId(produto.categoria.id);
+    setSelectedFile(null);
+    setPreviewUrl(produto.imagem || "");
+    setUploadMode("url");
     setShowModal(true);
   };
 
@@ -101,6 +111,27 @@ export default function ProdutosPage() {
     setSaving(true);
 
     try {
+      // Se tem arquivo selecionado, fazer upload primeiro
+      let finalImageUrl = imagem;
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const uploadResponse = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        const uploadData = await uploadResponse.json();
+        if (uploadData.success) {
+          finalImageUrl = uploadData.url;
+        } else {
+          alert("Erro ao fazer upload da imagem: " + uploadData.message);
+          setSaving(false);
+          return;
+        }
+      }
+
       const url = editingProduto ? "/api/produtos" : "/api/produtos";
       const method = editingProduto ? "PUT" : "POST";
 
@@ -111,10 +142,17 @@ export default function ProdutosPage() {
             descricao,
             preco,
             estoque,
-            imagem,
+            imagem: finalImageUrl,
             categoriaId,
           }
-        : { nome, descricao, preco, estoque, imagem, categoriaId };
+        : {
+            nome,
+            descricao,
+            preco,
+            estoque,
+            imagem: finalImageUrl,
+            categoriaId,
+          };
 
       const response = await fetch(url, {
         method,
@@ -136,6 +174,39 @@ export default function ProdutosPage() {
       alert("Erro ao salvar produto");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tipo
+      const validTypes = [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+      ];
+      if (!validTypes.includes(file.type)) {
+        alert("Tipo de arquivo inválido. Use JPG, PNG, GIF ou WebP");
+        return;
+      }
+
+      // Validar tamanho (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Arquivo muito grande. Máximo 5MB");
+        return;
+      }
+
+      setSelectedFile(file);
+
+      // Criar preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -205,7 +276,19 @@ export default function ProdutosPage() {
             key={produto.id}
             className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all"
           >
-            <div className="text-6xl mb-4 text-center">{produto.imagem}</div>
+            {/* Imagem do produto */}
+            <div className="mb-4 flex items-center justify-center h-32">
+              {produto.imagem && produto.imagem.startsWith("http") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={produto.imagem}
+                  alt={produto.nome}
+                  className="max-h-full max-w-full object-contain rounded-lg"
+                />
+              ) : (
+                <div className="text-6xl">{produto.imagem || "📦"}</div>
+              )}
+            </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">
               {produto.nome}
             </h3>
@@ -326,15 +409,119 @@ export default function ProdutosPage() {
 
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Emoji/Imagem
+                  Imagem do Produto
                 </label>
-                <input
-                  type="text"
-                  value={imagem}
-                  onChange={(e) => setImagem(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-500 outline-none"
-                  placeholder="🍕 Cole um emoji ou URL"
-                />
+
+                {/* Tabs para escolher modo */}
+                <div className="flex gap-2 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUploadMode("url");
+                      setSelectedFile(null);
+                      setPreviewUrl(imagem);
+                    }}
+                    className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
+                      uploadMode === "url"
+                        ? "bg-violet-600 text-white"
+                        : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                    }`}
+                  >
+                    🔗 URL / Emoji
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUploadMode("upload");
+                      setImagem("");
+                    }}
+                    className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
+                      uploadMode === "upload"
+                        ? "bg-violet-600 text-white"
+                        : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                    }`}
+                  >
+                    📤 Upload
+                  </button>
+                </div>
+
+                {/* Campo URL / Emoji */}
+                {uploadMode === "url" && (
+                  <div>
+                    <input
+                      type="text"
+                      value={imagem}
+                      onChange={(e) => {
+                        setImagem(e.target.value);
+                        setPreviewUrl(e.target.value);
+                      }}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-500 outline-none"
+                      placeholder="🍕 Cole um emoji ou URL da imagem"
+                    />
+                    {previewUrl && !previewUrl.startsWith("http") && (
+                      <div className="mt-3 text-center text-6xl">
+                        {previewUrl}
+                      </div>
+                    )}
+                    {previewUrl && previewUrl.startsWith("http") && (
+                      <div className="mt-3 flex justify-center">
+                        <img
+                          src={previewUrl}
+                          alt="Preview"
+                          className="w-32 h-32 object-cover rounded-lg border-2 border-gray-200"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Campo Upload */}
+                {uploadMode === "upload" && (
+                  <div>
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-violet-500 transition-all">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileSelect}
+                        className="hidden"
+                        id="file-upload"
+                      />
+                      <label
+                        htmlFor="file-upload"
+                        className="cursor-pointer inline-block"
+                      >
+                        {previewUrl ? (
+                          <div className="space-y-2">
+                            <img
+                              src={previewUrl}
+                              alt="Preview"
+                              className="w-32 h-32 object-cover rounded-lg mx-auto border-2 border-gray-200"
+                            />
+                            <p className="text-sm text-gray-600">
+                              Clique para trocar a imagem
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <div className="text-4xl">📸</div>
+                            <p className="text-gray-600 font-medium">
+                              Clique para selecionar uma imagem
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              JPG, PNG, GIF ou WebP (máx. 5MB)
+                            </p>
+                          </div>
+                        )}
+                      </label>
+                    </div>
+                    {selectedFile && (
+                      <div className="mt-2 text-sm text-gray-600 text-center">
+                        Arquivo: {selectedFile.name} (
+                        {(selectedFile.size / 1024).toFixed(1)} KB)
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
