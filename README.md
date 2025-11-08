@@ -1,36 +1,152 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🛒 SantaFé Supermercado - Dashboard Administrativo
 
-## Getting Started
+Sistema de gerenciamento administrativo para o SantaFé Supermercado, desenvolvido com Next.js 16 e TailwindCSS 4.
 
-First, run the development server:
+## 🎨 Funcionalidades
+
+- **Login**: Página de autenticação com design moderno e responsivo
+- **Dashboard de Pedidos**: Visualização de pedidos com status, faturamento, gráfico de vendas mensais e top produtos
+- **Gestão de Produtos**: Listagem, cadastro e edição de produtos
+- **Gestão de Clientes**: Lista completa de clientes com histórico de pedidos
+- **Sidebar de Navegação**: Menu lateral com navegação entre as páginas
+
+## 🚀 Como Executar
+
+### Pré-requisitos
+
+- Node.js 18+ instalado
+- npm, yarn, pnpm ou bun
+
+### Instalação
+
+1. Navegue até a pasta do projeto:
+
+```bash
+cd mercadinho-desktop
+```
+
+2. Instale as dependências:
+
+```bash
+npm install
+# ou
+yarn install
+```
+
+3. Execute o servidor de desenvolvimento:
 
 ```bash
 npm run dev
-# or
+# ou
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Abra o navegador e acesse:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📁 Estrutura do Projeto
 
-## Learn More
+```
+mercadinho-desktop/
+├── src/
+│   ├── app/
+│   │   ├── login/              # Página de login
+│   │   ├── dashboard/          # Dashboard principal
+│   │   │   ├── pedidos/        # Página de pedidos
+│   │   │   ├── produtos/       # Página de produtos
+│   │   │   └── clientes/       # Página de clientes
+│   │   ├── layout.tsx          # Layout principal
+│   │   └── page.tsx            # Página inicial (redireciona para login)
+│   ├── components/
+│   │   └── Sidebar.tsx         # Componente de menu lateral
+│   └── app/
+│       └── globals.css         # Estilos globais
+├── package.json
+└── README.md
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 🎨 Design
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+O design segue a identidade visual do SantaFé Supermercado com:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Cor Principal**: Roxo/Violeta (#7C3AED)
+- **Tipografia**: Geist Sans (Sistema)
+- **Componentes**: Cards arredondados, sombras suaves, transições suaves
 
-## Deploy on Vercel
+## 🔑 Fluxo de Navegação
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Página Inicial** → Redireciona para `/login`
+2. **Login** → Após autenticação → `/dashboard` → Redireciona para `/dashboard/pedidos`
+3. **Dashboard** contém:
+   - Início (dashboard principal)
+   - Produtos
+   - Pedidos
+   - Clientes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📊 Páginas
+
+### Login (`/login`)
+
+- Formulário de autenticação
+- Campos: email e senha
+- Link para cadastro
+- Opção "Esqueceu a senha"
+
+### Dashboard - Pedidos (`/dashboard/pedidos`)
+
+- Lista de pedidos com status (Entregue, Em andamento, Cancelado)
+- Card de faturamento com crescimento percentual
+- Gráfico de vendas mensais
+- Top produtos mais vendidos
+
+### Dashboard - Produtos (`/dashboard/produtos`)
+
+- Grid de produtos com imagem, nome, categoria, preço e estoque
+- Busca e filtros por categoria
+- Botões de editar e excluir
+
+### Dashboard - Clientes (`/dashboard/clientes`)
+
+- Tabela completa de clientes
+- Informações: nome, email, telefone, número de pedidos e total gasto
+- Estatísticas gerais
+
+## 🛠️ Tecnologias
+
+- **Next.js 16.0.1** - Framework React
+- **React 19.2.0** - Biblioteca UI
+- **TypeScript** - Tipagem estática
+- **TailwindCSS 4** - Estilização
+- **ESLint** - Linting
+
+## 📝 Scripts Disponíveis
+
+```bash
+npm run dev      # Inicia o servidor de desenvolvimento
+npm run build    # Cria build de produção
+npm run start    # Inicia servidor de produção
+npm run lint     # Executa linting
+```
+
+## 🔮 Próximos Passos
+
+- [ ] Integração com API backend
+- [ ] Autenticação real (JWT, OAuth)
+- [ ] Sistema de gerenciamento de estoque
+- [ ] Relatórios e analytics avançados
+- [ ] Notificações em tempo real
+- [ ] Exportação de dados (PDF, Excel)
+- [ ] Modo escuro
+- [ ] PWA (Progressive Web App)
+
+## 👨‍💻 Desenvolvimento
+
+Desenvolvido para o SantaFé Supermercado
+
+---
+
+**Versão**: 1.0.0  
+**Última atualização**: Novembro 2025
