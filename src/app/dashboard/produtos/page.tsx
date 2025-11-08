@@ -6,7 +6,7 @@ interface Produto {
   id: string;
   nome: string;
   descricao: string | null;
-  preco: number;
+  preco: number | string;
   estoque: number;
   imagem: string | null;
   categoria: {
@@ -17,6 +17,7 @@ interface Produto {
 export default function ProdutosPage() {
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/produtos")
@@ -24,11 +25,14 @@ export default function ProdutosPage() {
       .then((data) => {
         if (data.success) {
           setProdutos(data.produtos);
+        } else {
+          setError(data.message || "Erro ao carregar produtos");
         }
         setLoading(false);
       })
       .catch((error) => {
         console.error("Erro ao buscar produtos:", error);
+        setError("Erro ao conectar com o servidor");
         setLoading(false);
       });
   }, []);
@@ -37,6 +41,22 @@ export default function ProdutosPage() {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="text-red-500 text-xl mb-4">⚠️ {error}</div>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-violet-600 text-white px-6 py-2 rounded-lg"
+          >
+            Tentar Novamente
+          </button>
+        </div>
       </div>
     );
   }
@@ -84,7 +104,10 @@ export default function ProdutosPage() {
             </p>
             <div className="flex items-center justify-between mb-4">
               <span className="text-2xl font-bold text-violet-600">
-                R$ {produto.preco.toFixed(2)}
+                R${" "}
+                {typeof produto.preco === "number"
+                  ? produto.preco.toFixed(2)
+                  : parseFloat(produto.preco).toFixed(2)}
               </span>
               <span className="text-sm text-gray-600">
                 Estoque:{" "}
