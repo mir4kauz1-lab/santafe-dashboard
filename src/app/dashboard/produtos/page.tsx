@@ -38,7 +38,6 @@ export default function ProdutosPage() {
   const [categoriaId, setCategoriaId] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadMode, setUploadMode] = useState<"url" | "upload">("url");
-  const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
 
@@ -465,6 +464,7 @@ export default function ProdutosPage() {
                     )}
                     {previewUrl && previewUrl.startsWith("http") && (
                       <div className="mt-3 flex justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={previewUrl}
                           alt="Preview"
@@ -492,6 +492,7 @@ export default function ProdutosPage() {
                       >
                         {previewUrl ? (
                           <div className="space-y-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={previewUrl}
                               alt="Preview"
