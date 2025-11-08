@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Banco de Dados - SantaFé</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #7C3AED;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #7C3AED;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #6D28D9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
+        }
+
+        .btn-secondary {
+            background: #E0E7FF;
+            color: #7C3AED;
+        }
+
+        .btn-secondary:hover {
+            background: #C7D2FE;
+        }
+
+        .btn-success {
+            background: #10B981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        #result {
+            background: #F9FAFB;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 20px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+            color: #1F2937;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #E5E7EB;
+            border-top: 4px solid #7C3AED;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status.success {
+            background: #D1FAE5;
+            color: #065F46;
+            border: 1px solid #10B981;
+            display: block;
+        }
+
+        .status.error {
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #EF4444;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🛒 SantaFé Supermercado</h1>
+        <p class="subtitle">Ferramenta de Teste do Banco de Dados</p>
+
+        <div id="status" class="status"></div>
+
+        <div class="button-group">
+            <button class="btn-secondary" onclick="testConnection()">
+                🔌 Testar Conexão
+            </button>
+            <button class="btn-primary" onclick="seedDatabase()">
+                🌱 Popular Banco
+            </button>
+            <button class="btn-success" onclick="openDashboard()">
+                📊 Abrir Dashboard
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processando...</p>
+        </div>
+
+        <pre id="result">Clique em um botão acima para começar...</pre>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('active', show);
+        }
+
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            setTimeout(() => {
+                statusEl.className = 'status';
+            }, 5000);
+        }
+
+        async function testConnection() {
+            showLoading(true);
+            const resultEl = document.getElementById('result');
+
+            try {
+                const response = await fetch(`${API_BASE}/test-db`);
+                const data = await response.json();
+
+                resultEl.textContent = JSON.stringify(data, null, 2);
+
+                if (data.success) {
+                    showStatus('✅ Conexão bem-sucedida!', 'success');
+                } else {
+                    showStatus('❌ Erro na conexão', 'error');
+                }
+            } catch (error) {
+                resultEl.textContent = `Erro: ${error.message}\n\nCertifique-se de que o servidor está rodando em http://localhost:3000`;
+                showStatus('❌ Erro ao conectar com o servidor', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function seedDatabase() {
+            if (!confirm('Isso criará dados de exemplo no banco. Continuar?')) {
+                return;
+            }
+
+            showLoading(true);
+            const resultEl = document.getElementById('result');
+
+            try {
+                const response = await fetch(`${API_BASE}/seed`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                resultEl.textContent = JSON.stringify(data, null, 2);
+
+                if (data.success) {
+                    showStatus('✅ Banco populado com sucesso!', 'success');
+                } else {
+                    showStatus('⚠️ ' + data.message, 'error');
+                }
+            } catch (error) {
+                resultEl.textContent = `Erro: ${error.message}\n\nCertifique-se de que o servidor está rodando em http://localhost:3000`;
+                showStatus('❌ Erro ao popular banco', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function openDashboard() {
+            window.open('http://localhost:3000/dashboard/pedidos', '_blank');
+        }
+
+        // Testa conexão ao carregar
+        window.addEventListener('load', () => {
+            setTimeout(testConnection, 500);
+        });
+    </script>
+</body>
+
+</html>

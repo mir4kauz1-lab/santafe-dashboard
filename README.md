@@ -1,6 +1,6 @@
 # 🛒 SantaFé Supermercado - Dashboard Administrativo
 
-Sistema de gerenciamento administrativo para o SantaFé Supermercado, desenvolvido com Next.js 16 e TailwindCSS 4.
+Sistema de gerenciamento administrativo para o SantaFé Supermercado, desenvolvido com Next.js 16, TailwindCSS 4, Prisma e PostgreSQL (Neon).
 
 ## 🎨 Funcionalidades
 
@@ -9,6 +9,23 @@ Sistema de gerenciamento administrativo para o SantaFé Supermercado, desenvolvi
 - **Gestão de Produtos**: Listagem, cadastro e edição de produtos
 - **Gestão de Clientes**: Lista completa de clientes com histórico de pedidos
 - **Sidebar de Navegação**: Menu lateral com navegação entre as páginas
+- **🆕 Banco de Dados**: Integração completa com PostgreSQL via Prisma ORM
+- **🆕 APIs REST**: Endpoints para produtos, clientes e pedidos
+
+## 🗄️ Banco de Dados
+
+O projeto utiliza **PostgreSQL** hospedado no **Neon** (cloud) com **Prisma ORM** para gerenciamento de dados.
+
+### Models Implementados:
+
+- **Usuario** - Usuários admin/staff
+- **Cliente** - Clientes do supermercado
+- **Categoria** - Categorias de produtos
+- **Produto** - Produtos do estoque
+- **Pedido** - Pedidos realizados
+- **ItemPedido** - Itens de cada pedido
+
+📖 **Guia completo**: Veja [DATABASE_SETUP.md](./DATABASE_SETUP.md)
 
 ## 🚀 Como Executar
 
@@ -51,20 +68,34 @@ http://localhost:3000
 
 ```
 mercadinho-desktop/
+├── prisma/
+│   ├── schema.prisma           # Schema do banco de dados
+│   └── migrations/             # Migrations do Prisma
 ├── src/
 │   ├── app/
+│   │   ├── api/                # APIs REST
+│   │   │   ├── test-db/        # Testa conexão com banco
+│   │   │   ├── seed/           # Popula banco com dados
+│   │   │   ├── produtos/       # API de produtos
+│   │   │   ├── clientes/       # API de clientes
+│   │   │   └── pedidos/        # API de pedidos
 │   │   ├── login/              # Página de login
 │   │   ├── dashboard/          # Dashboard principal
 │   │   │   ├── pedidos/        # Página de pedidos
 │   │   │   ├── produtos/       # Página de produtos
 │   │   │   └── clientes/       # Página de clientes
 │   │   ├── layout.tsx          # Layout principal
-│   │   └── page.tsx            # Página inicial (redireciona para login)
+│   │   └── page.tsx            # Página inicial
 │   ├── components/
 │   │   └── Sidebar.tsx         # Componente de menu lateral
+│   ├── lib/
+│   │   └── prisma.ts           # Cliente Prisma configurado
 │   └── app/
 │       └── globals.css         # Estilos globais
+├── .env                        # Variáveis de ambiente (DATABASE_URL)
+├── test-database.html          # Ferramenta de teste do banco
 ├── package.json
+├── DATABASE_SETUP.md           # Guia completo do banco
 └── README.md
 ```
 
@@ -120,7 +151,17 @@ O design segue a identidade visual do SantaFé Supermercado com:
 - **React 19.2.0** - Biblioteca UI
 - **TypeScript** - Tipagem estática
 - **TailwindCSS 4** - Estilização
+- **Prisma 6.19.0** - ORM para banco de dados
+- **PostgreSQL (Neon)** - Banco de dados na nuvem
 - **ESLint** - Linting
+
+## 🔌 APIs Disponíveis
+
+- `GET /api/test-db` - Testa conexão com banco de dados
+- `POST /api/seed` - Popula banco com dados de exemplo
+- `GET /api/produtos` - Lista todos os produtos
+- `GET /api/clientes` - Lista todos os clientes
+- `GET /api/pedidos` - Lista todos os pedidos
 
 ## 📝 Scripts Disponíveis
 
@@ -129,6 +170,15 @@ npm run dev      # Inicia o servidor de desenvolvimento
 npm run build    # Cria build de produção
 npm run start    # Inicia servidor de produção
 npm run lint     # Executa linting
+```
+
+### 🗄️ Scripts do Prisma
+
+```bash
+npx prisma studio            # Abre interface visual do banco
+npx prisma migrate dev       # Cria nova migration
+npx prisma migrate reset     # Reseta banco de dados
+npx prisma generate          # Gera Prisma Client
 ```
 
 ## 🔮 Próximos Passos
