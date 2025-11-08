@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // uncomment next line if you use Prisma <5.10
+  // directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+// Model de Usuários (Admin/Staff)
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senha     String
+  role      String   @default("admin") // admin, staff
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+// Model de Clientes
+model Cliente {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  telefone  String?
+  cpf       String?  @unique
+  endereco  String?
+  cidade    String?
+  estado    String?
+  cep       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pedidos Pedido[]
+
+  @@map("clientes")
+}
+
+// Model de Categorias
+model Categoria {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  descricao String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  produtos Produto[]
+
+  @@map("categorias")
+}
+
+// Model de Produtos
+model Produto {
+  id          String   @id @default(cuid())
+  nome        String
+  descricao   String?
+  preco       Decimal  @db.Decimal(10, 2)
+  estoque     Int      @default(0)
+  imagem      String?
+  categoriaId String
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  categoria     Categoria      @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  itensPedido   ItemPedido[]
+
+  @@map("produtos")
+}
+
+// Model de Pedidos
+model Pedido {
+  id         String        @id @default(cuid())
+  clienteId  String
+  status     StatusPedido  @default(PENDENTE)
+  total      Decimal       @db.Decimal(10, 2)
+  observacao String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  cliente Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  itens   ItemPedido[]
+
+  @@map("pedidos")
+}
+
+// Model de Itens do Pedido
+model ItemPedido {
+  id         String  @id @default(cuid())
+  pedidoId   String
+  produtoId  String
+  quantidade Int
+  precoUnit  Decimal @db.Decimal(10, 2)
+  subtotal   Decimal @db.Decimal(10, 2)
+
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produto Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@map("itens_pedido")
+}
+
+// Enum para Status de Pedido
+enum StatusPedido {
+  PENDENTE
+  EM_ANDAMENTO
+  ENTREGUE
+  CANCELADO
+}

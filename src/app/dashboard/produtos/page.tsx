@@ -1,56 +1,45 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+interface Produto {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  preco: number;
+  estoque: number;
+  imagem: string | null;
+  categoria: {
+    nome: string;
+  };
+}
+
 export default function ProdutosPage() {
-  const produtos = [
-    {
-      id: 1,
-      nome: "Coca-Cola 2L",
-      categoria: "Bebidas",
-      preco: 8.99,
-      estoque: 150,
-      imagem: "🥤",
-    },
-    {
-      id: 2,
-      nome: "Parigueti",
-      categoria: "Bebidas",
-      preco: 5.5,
-      estoque: 80,
-      imagem: "🍺",
-    },
-    {
-      id: 3,
-      nome: "Banana",
-      categoria: "Frutas",
-      preco: 4.99,
-      estoque: 200,
-      imagem: "🍌",
-    },
-    {
-      id: 4,
-      nome: "Pão Francês",
-      categoria: "Padaria",
-      preco: 0.5,
-      estoque: 500,
-      imagem: "🥐",
-    },
-    {
-      id: 5,
-      nome: "Picanha",
-      categoria: "Carnes",
-      preco: 45.9,
-      estoque: 30,
-      imagem: "🥩",
-    },
-    {
-      id: 6,
-      nome: "Leite",
-      categoria: "Laticínios",
-      preco: 4.5,
-      estoque: 120,
-      imagem: "🥛",
-    },
-  ];
+  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/produtos")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setProdutos(data.produtos);
+        }
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar produtos:", error);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8">
@@ -90,7 +79,9 @@ export default function ProdutosPage() {
             <h3 className="text-xl font-bold text-gray-900 mb-2">
               {produto.nome}
             </h3>
-            <p className="text-sm text-gray-500 mb-4">{produto.categoria}</p>
+            <p className="text-sm text-gray-500 mb-4">
+              {produto.categoria.nome}
+            </p>
             <div className="flex items-center justify-between mb-4">
               <span className="text-2xl font-bold text-violet-600">
                 R$ {produto.preco.toFixed(2)}

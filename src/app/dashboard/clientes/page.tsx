@@ -1,48 +1,42 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+interface Cliente {
+  id: string;
+  nome: string;
+  email: string;
+  telefone: string | null;
+  pedidos: number;
+  total: string;
+}
+
 export default function ClientesPage() {
-  const clientes = [
-    {
-      id: 1,
-      nome: "João Silva",
-      email: "joao@email.com",
-      telefone: "(11) 98765-4321",
-      pedidos: 15,
-      total: "R$ 1.250,00",
-    },
-    {
-      id: 2,
-      nome: "Maria Santos",
-      email: "maria@email.com",
-      telefone: "(11) 98765-4322",
-      pedidos: 23,
-      total: "R$ 2.100,00",
-    },
-    {
-      id: 3,
-      nome: "Pedro Oliveira",
-      email: "pedro@email.com",
-      telefone: "(11) 98765-4323",
-      pedidos: 8,
-      total: "R$ 680,00",
-    },
-    {
-      id: 4,
-      nome: "Ana Costa",
-      email: "ana@email.com",
-      telefone: "(11) 98765-4324",
-      pedidos: 31,
-      total: "R$ 3.450,00",
-    },
-    {
-      id: 5,
-      nome: "Carlos Souza",
-      email: "carlos@email.com",
-      telefone: "(11) 98765-4325",
-      pedidos: 12,
-      total: "R$ 950,00",
-    },
-  ];
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/clientes")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setClientes(data.clientes);
+        }
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar clientes:", error);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8">

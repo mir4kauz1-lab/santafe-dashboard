@@ -1,36 +1,45 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+interface Pedido {
+  id: string;
+  idCompleto: string;
+  produto: string;
+  imagem: string;
+  status: string;
+  statusColor: string;
+  cliente: string;
+  total: number;
+  createdAt: string;
+}
+
+interface Stats {
+  total: number;
+  entregues: number;
+  totalPedidos: number;
+}
+
 export default function PedidosPage() {
-  const pedidos = [
-    {
-      id: 120,
-      produto: "Coca-Cola 2L",
-      imagem: "🥤",
-      status: "Entregue",
-      statusColor: "bg-green-100 text-green-700",
-    },
-    {
-      id: 119,
-      produto: "Parigueti",
-      imagem: "🍺",
-      status: "Em andamento",
-      statusColor: "bg-purple-100 text-purple-700",
-    },
-    {
-      id: 118,
-      produto: "Bananas",
-      imagem: "🍌",
-      status: "Cancelado",
-      statusColor: "bg-red-100 text-red-700",
-    },
-    {
-      id: 117,
-      produto: "Banana",
-      imagem: "🥐",
-      status: "Entregue",
-      statusColor: "bg-green-100 text-green-700",
-    },
-  ];
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/pedidos")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setPedidos(data.pedidos);
+          setStats(data.stats);
+        }
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar pedidos:", error);
+        setLoading(false);
+      });
+  }, []);
 
   const topProdutos = [
     { nome: "Coca-Cola", valor: 100 },
@@ -40,6 +49,14 @@ export default function PedidosPage() {
   ];
 
   const maxValor = Math.max(...topProdutos.map((p) => p.valor));
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8">
@@ -137,9 +154,11 @@ export default function PedidosPage() {
             <h2 className="text-xl font-bold text-gray-900 mb-2">
               Faturamento
             </h2>
-            <p className="text-4xl font-bold text-gray-900 mb-1">R$ 1,256,00</p>
+            <p className="text-4xl font-bold text-gray-900 mb-1">
+              R$ {stats ? stats.total.toFixed(2) : "0,00"}
+            </p>
             <p className="text-green-600 text-sm font-medium">
-              +12,5% neste mês
+              {stats?.entregues} pedidos entregues
             </p>
           </div>
 
