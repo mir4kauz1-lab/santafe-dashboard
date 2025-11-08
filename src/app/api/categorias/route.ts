@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { addCorsHeaders, handleOptions } from "@/lib/cors";
+
+// Handler para requisições OPTIONS (preflight CORS)
+export async function OPTIONS() {
+  return handleOptions();
+}
 
 // GET - Listar todas as categorias
 export async function GET() {
@@ -17,13 +23,15 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       categorias,
     });
+
+    return addCorsHeaders(response);
   } catch (error) {
     console.error("Erro ao buscar categorias:", error);
-    return NextResponse.json(
+    const errorResponse = NextResponse.json(
       {
         success: false,
         message: "Erro ao buscar categorias",
@@ -31,5 +39,7 @@ export async function GET() {
       },
       { status: 500 }
     );
+
+    return addCorsHeaders(errorResponse);
   }
 }

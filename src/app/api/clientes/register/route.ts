@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { addCorsHeaders, handleOptions } from "@/lib/cors";
+
+// Handler para requisições OPTIONS (preflight CORS)
+export async function OPTIONS() {
+  return handleOptions();
+}
 
 export async function POST(request: Request) {
   try {
@@ -67,7 +73,7 @@ export async function POST(request: Request) {
     });
 
     // Retorna dados do cliente (sem a senha)
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         success: true,
         message: "Cadastro realizado com sucesso!",
@@ -82,9 +88,11 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
+
+    return addCorsHeaders(response);
   } catch (error) {
     console.error("Erro ao cadastrar cliente:", error);
-    return NextResponse.json(
+    const errorResponse = NextResponse.json(
       {
         success: false,
         message: "Erro ao cadastrar cliente",
@@ -92,5 +100,7 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+
+    return addCorsHeaders(errorResponse);
   }
 }

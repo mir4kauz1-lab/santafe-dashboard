@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { addCorsHeaders, handleOptions } from "@/lib/cors";
+
+// Handler para requisições OPTIONS (preflight CORS)
+export async function OPTIONS() {
+  return handleOptions();
+}
 
 export async function POST(request: Request) {
   try {
@@ -65,7 +71,7 @@ export async function POST(request: Request) {
     }
 
     // Login bem-sucedido
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: "Login realizado com sucesso!",
       cliente: {
@@ -77,9 +83,11 @@ export async function POST(request: Request) {
         createdAt: cliente.createdAt,
       },
     });
+
+    return addCorsHeaders(response);
   } catch (error) {
     console.error("Erro ao fazer login:", error);
-    return NextResponse.json(
+    const errorResponse = NextResponse.json(
       {
         success: false,
         message: "Erro ao fazer login",
@@ -87,5 +95,7 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+
+    return addCorsHeaders(errorResponse);
   }
 }
