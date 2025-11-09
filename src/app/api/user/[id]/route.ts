@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { corsHeaders, handleOptions } from "@/lib/cors";
 
 const prisma = new PrismaClient();
+
+// OPTIONS - Handler para requisições preflight CORS
+export async function OPTIONS() {
+  return handleOptions();
+}
 
 // GET - Buscar dados do usuário
 export async function GET(
@@ -31,19 +37,22 @@ export async function GET(
     if (!cliente) {
       return NextResponse.json(
         { success: false, message: "Usuário não encontrado" },
-        { status: 404 }
+        { status: 404, headers: corsHeaders() }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      cliente,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        cliente,
+      },
+      { headers: corsHeaders() }
+    );
   } catch (error) {
     console.error("Erro ao buscar usuário:", error);
     return NextResponse.json(
       { success: false, message: "Erro ao buscar usuário" },
-      { status: 500 }
+      { status: 500, headers: corsHeaders() }
     );
   }
 }
@@ -63,14 +72,14 @@ export async function PUT(
     if (!nome || nome.trim() === "") {
       return NextResponse.json(
         { success: false, message: "Nome é obrigatório" },
-        { status: 400 }
+        { status: 400, headers: corsHeaders() }
       );
     }
 
     if (!email || email.trim() === "") {
       return NextResponse.json(
         { success: false, message: "Email é obrigatório" },
-        { status: 400 }
+        { status: 400, headers: corsHeaders() }
       );
     }
 
@@ -86,7 +95,7 @@ export async function PUT(
       if (emailExists) {
         return NextResponse.json(
           { success: false, message: "Email já está em uso" },
-          { status: 400 }
+          { status: 400, headers: corsHeaders() }
         );
       }
     }
@@ -103,7 +112,7 @@ export async function PUT(
       if (cpfExists) {
         return NextResponse.json(
           { success: false, message: "CPF já está em uso" },
-          { status: 400 }
+          { status: 400, headers: corsHeaders() }
         );
       }
     }
@@ -136,16 +145,19 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "Perfil atualizado com sucesso",
-      cliente,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Perfil atualizado com sucesso",
+        cliente,
+      },
+      { headers: corsHeaders() }
+    );
   } catch (error) {
     console.error("Erro ao atualizar usuário:", error);
     return NextResponse.json(
       { success: false, message: "Erro ao atualizar usuário" },
-      { status: 500 }
+      { status: 500, headers: corsHeaders() }
     );
   }
 }
