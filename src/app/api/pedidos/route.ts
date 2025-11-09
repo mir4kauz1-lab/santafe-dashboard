@@ -1,9 +1,30 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { corsHeaders, handleOptions } from "@/lib/cors";
 
-export async function GET() {
+// Handle OPTIONS for CORS
+export async function OPTIONS() {
+  return handleOptions();
+}
+
+export async function GET(request: Request) {
   try {
+    // Pegar parâmetros da query string
+    const { searchParams } = new URL(request.url);
+    const clienteId = searchParams.get("clienteId");
+
+    // Montar filtros
+    interface WhereFilter {
+      clienteId?: string;
+    }
+
+    const where: WhereFilter = {};
+    if (clienteId) {
+      where.clienteId = clienteId;
+    }
+
     const pedidos = await prisma.pedido.findMany({
+      where,
       include: {
         cliente: true,
         itens: {
@@ -62,15 +83,18 @@ export async function GET() {
       (p) => p.status === "ENTREGUE"
     ).length;
 
-    return NextResponse.json({
-      success: true,
-      pedidos: pedidosFormatados,
-      stats: {
-        total: totalVendas,
-        entregues: pedidosEntregues,
-        totalPedidos: pedidos.length,
+    return NextResponse.json(
+      {
+        success: true,
+        pedidos: pedidosFormatados,
+        stats: {
+          total: totalVendas,
+          entregues: pedidosEntregues,
+          totalPedidos: pedidos.length,
+        },
       },
-    });
+      { headers: corsHeaders() }
+    );
   } catch (error) {
     console.error("Erro ao buscar pedidos:", error);
     return NextResponse.json(
@@ -79,7 +103,167 @@ export async function GET() {
         message: "Erro ao buscar pedidos",
         error: error instanceof Error ? error.message : "Erro desconhecido",
       },
-      { status: 500 }
+      { status: 500, headers: corsHeaders() }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { clienteId, itens, observacao } = body;
+
+    // Define tipo para os itens
+    interface ItemPedido {
+      produtoId: string;
+      quantidade: number;
+    }
+
+    // Validação básica
+    if (!clienteId || !itens || !Array.isArray(itens) || itens.length === 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Cliente e itens são obrigatórios",
+        },
+        { status: 400, headers: corsHeaders() }
+      );
+    }
+
+    // Verifica se o cliente existe
+    const cliente = await prisma.cliente.findUnique({
+      where: { id: clienteId },
+    });
+
+    if (!cliente) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Cliente não encontrado",
+        },
+        { status: 404, headers: corsHeaders() }
+      );
+    }
+
+    // Valida produtos e estoque
+    const produtosIds = (itens as ItemPedido[]).map((item) => item.produtoId);
+    const produtos = await prisma.produto.findMany({
+      where: {
+        id: { in: produtosIds },
+        ativo: true,
+      },
+    });
+
+    if (produtos.length !== produtosIds.length) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Um ou mais produtos não foram encontrados ou estão inativos",
+        },
+        { status: 404, headers: corsHeaders() }
+      );
+    }
+
+    // Verifica estoque
+    const produtosMap = new Map(produtos.map((p) => [p.id, p]));
+    for (const item of itens as ItemPedido[]) {
+      const produto = produtosMap.get(item.produtoId);
+      if (!produto) continue;
+
+      if (produto.estoque < item.quantidade) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Estoque insuficiente para ${produto.nome}. Disponível: ${produto.estoque}`,
+          },
+          { status: 400, headers: corsHeaders() }
+        );
+      }
+    }
+
+    // Calcula total
+    let total = 0;
+    const itensFormatados = (itens as ItemPedido[]).map((item) => {
+      const produto = produtosMap.get(item.produtoId)!;
+      const precoUnit = produto.preco.toNumber();
+      const subtotal = precoUnit * item.quantidade;
+      total += subtotal;
+
+      return {
+        produtoId: item.produtoId,
+        quantidade: item.quantidade,
+        precoUnit,
+        subtotal,
+      };
+    });
+
+    // Cria o pedido com transação
+    const pedido = await prisma.$transaction(async (tx) => {
+      // Cria o pedido
+      const novoPedido = await tx.pedido.create({
+        data: {
+          clienteId,
+          total,
+          observacao: observacao || null,
+          status: "PENDENTE",
+          itens: {
+            create: itensFormatados,
+          },
+        },
+        include: {
+          itens: {
+            include: {
+              produto: true,
+            },
+          },
+          cliente: true,
+        },
+      });
+
+      // Atualiza estoque dos produtos
+      for (const item of itens as ItemPedido[]) {
+        await tx.produto.update({
+          where: { id: item.produtoId },
+          data: {
+            estoque: {
+              decrement: item.quantidade,
+            },
+          },
+        });
+      }
+
+      return novoPedido;
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Pedido criado com sucesso",
+        pedido: {
+          id: pedido.id,
+          total: pedido.total.toNumber(),
+          status: pedido.status,
+          createdAt: pedido.createdAt,
+          itens: pedido.itens.map((item) => ({
+            produto: item.produto.nome,
+            quantidade: item.quantidade,
+            precoUnit: item.precoUnit.toNumber(),
+            subtotal: item.subtotal.toNumber(),
+          })),
+        },
+      },
+      { status: 201, headers: corsHeaders() }
+    );
+  } catch (error) {
+    console.error("Erro ao criar pedido:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Erro ao criar pedido",
+        error: error instanceof Error ? error.message : "Erro desconhecido",
+      },
+      { status: 500, headers: corsHeaders() }
     );
   }
 }

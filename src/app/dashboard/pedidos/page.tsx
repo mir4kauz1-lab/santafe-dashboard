@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface Pedido {
   id: string;
@@ -20,26 +21,111 @@ interface Stats {
   totalPedidos: number;
 }
 
+type StatusFilter =
+  | "TODOS"
+  | "PENDENTE"
+  | "EM_ANDAMENTO"
+  | "ENTREGUE"
+  | "CANCELADO";
+
 export default function PedidosPage() {
+  const router = useRouter();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [pedidosFiltrados, setPedidosFiltrados] = useState<Pedido[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busca, setBusca] = useState("");
+  const [statusFiltro, setStatusFiltro] = useState<StatusFilter>("TODOS");
+  const [atualizando, setAtualizando] = useState<string | null>(null);
+
+  const loadPedidos = async () => {
+    try {
+      const res = await fetch("/api/pedidos");
+      const data = await res.json();
+      if (data.success) {
+        setPedidos(data.pedidos);
+        setPedidosFiltrados(data.pedidos);
+        setStats(data.stats);
+      }
+    } catch (error) {
+      console.error("Erro ao buscar pedidos:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    fetch("/api/pedidos")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setPedidos(data.pedidos);
-          setStats(data.stats);
-        }
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Erro ao buscar pedidos:", error);
-        setLoading(false);
-      });
+    loadPedidos();
   }, []);
+
+  useEffect(() => {
+    let resultado = [...pedidos];
+
+    // Filtro por busca
+    if (busca) {
+      resultado = resultado.filter(
+        (p) =>
+          p.cliente.toLowerCase().includes(busca.toLowerCase()) ||
+          p.produto.toLowerCase().includes(busca.toLowerCase()) ||
+          p.id.toLowerCase().includes(busca.toLowerCase())
+      );
+    }
+
+    // Filtro por status
+    if (statusFiltro !== "TODOS") {
+      resultado = resultado.filter(
+        (p) => p.status.toUpperCase().replace(" ", "_") === statusFiltro
+      );
+    }
+
+    setPedidosFiltrados(resultado);
+  }, [busca, statusFiltro, pedidos]);
+
+  const atualizarStatus = async (idCompleto: string, novoStatus: string) => {
+    setAtualizando(idCompleto);
+    try {
+      const res = await fetch(`/api/pedidos/${idCompleto}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: novoStatus }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        await loadPedidos();
+        alert("Status atualizado com sucesso!");
+      } else {
+        alert(data.message || "Erro ao atualizar status");
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar status:", error);
+      alert("Erro ao atualizar status");
+    } finally {
+      setAtualizando(null);
+    }
+  };
+
+  const getProximoStatus = (statusAtual: string) => {
+    switch (statusAtual.toUpperCase().replace(" ", "_")) {
+      case "PENDENTE":
+        return "EM_ANDAMENTO";
+      case "EM_ANDAMENTO":
+        return "ENTREGUE";
+      default:
+        return null;
+    }
+  };
+
+  const getTextoProximoStatus = (statusAtual: string) => {
+    switch (statusAtual.toUpperCase().replace(" ", "_")) {
+      case "PENDENTE":
+        return "Iniciar Separação";
+      case "EM_ANDAMENTO":
+        return "Marcar como Entregue";
+      default:
+        return null;
+    }
+  };
 
   const topProdutos = [
     { nome: "Coca-Cola", valor: 100 },
@@ -60,13 +146,15 @@ export default function PedidosPage() {
 
   return (
     <div className="p-8">
-      {/* Header com Search e Icons */}
+      {/* Header com Search */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex-1 max-w-md">
           <div className="relative">
             <input
               type="text"
-              placeholder="Pesquisa"
+              placeholder="Buscar por cliente, produto ou pedido..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg border-0 focus:ring-2 focus:ring-violet-500 outline-none"
             />
             <svg
@@ -84,67 +172,153 @@ export default function PedidosPage() {
             </svg>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+      </div>
+
+      {/* Title e Filtros */}
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">Pedidos</h1>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setStatusFiltro("TODOS")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              statusFiltro === "TODOS"
+                ? "bg-violet-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            }`}
+          >
+            Todos
           </button>
-          <button className="p-2 hover:bg-gray-100 rounded-lg">
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-              />
-            </svg>
+          <button
+            onClick={() => setStatusFiltro("PENDENTE")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              statusFiltro === "PENDENTE"
+                ? "bg-yellow-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            }`}
+          >
+            Pendentes
+          </button>
+          <button
+            onClick={() => setStatusFiltro("EM_ANDAMENTO")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              statusFiltro === "EM_ANDAMENTO"
+                ? "bg-purple-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            }`}
+          >
+            Em Andamento
+          </button>
+          <button
+            onClick={() => setStatusFiltro("ENTREGUE")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              statusFiltro === "ENTREGUE"
+                ? "bg-green-600 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            }`}
+          >
+            Entregues
           </button>
         </div>
       </div>
 
-      {/* Title */}
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Pedidos</h1>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Coluna Esquerda - Lista de Pedidos */}
         <div className="lg:col-span-2 space-y-4">
-          {pedidos.map((pedido) => (
-            <div
-              key={pedido.id}
-              className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between"
-            >
-              <div className="flex items-center gap-4">
-                <div className="text-5xl">{pedido.imagem}</div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">
-                    Pedido #{pedido.id}
-                  </h3>
-                  <p className="text-gray-600">{pedido.produto}</p>
-                </div>
-              </div>
-              <span
-                className={`px-4 py-2 rounded-full text-sm font-medium ${pedido.statusColor}`}
-              >
-                {pedido.status}
-              </span>
+          {pedidosFiltrados.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center">
+              <p className="text-gray-500 text-lg">Nenhum pedido encontrado</p>
             </div>
-          ))}
+          ) : (
+            pedidosFiltrados.map((pedido) => {
+              const proximoStatus = getProximoStatus(pedido.status);
+              const textoProximo = getTextoProximoStatus(pedido.status);
+
+              return (
+                <div
+                  key={pedido.idCompleto}
+                  className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="flex items-center justify-between">
+                    <div
+                      className="flex items-center gap-4 flex-1 cursor-pointer"
+                      onClick={() =>
+                        router.push(`/dashboard/pedidos/${pedido.idCompleto}`)
+                      }
+                    >
+                      <div className="text-5xl">{pedido.imagem}</div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-gray-900">
+                            Pedido #{pedido.id}
+                          </h3>
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-medium ${pedido.statusColor}`}
+                          >
+                            {pedido.status}
+                          </span>
+                        </div>
+                        <p className="text-gray-600 text-sm mt-1">
+                          {pedido.cliente} • {pedido.produto}
+                        </p>
+                        <p className="text-violet-600 font-bold mt-1">
+                          R$ {pedido.total.toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {proximoStatus && textoProximo && (
+                        <button
+                          onClick={() =>
+                            atualizarStatus(pedido.idCompleto, proximoStatus)
+                          }
+                          disabled={atualizando === pedido.idCompleto}
+                          className="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                        >
+                          {atualizando === pedido.idCompleto ? (
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          ) : (
+                            textoProximo
+                          )}
+                        </button>
+                      )}
+                      {pedido.status !== "Cancelado" &&
+                        pedido.status !== "Entregue" && (
+                          <button
+                            onClick={() =>
+                              atualizarStatus(pedido.idCompleto, "CANCELADO")
+                            }
+                            disabled={atualizando === pedido.idCompleto}
+                            className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                      <button
+                        onClick={() =>
+                          router.push(`/dashboard/pedidos/${pedido.idCompleto}`)
+                        }
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                      >
+                        <svg
+                          className="w-5 h-5 text-gray-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         {/* Coluna Direita - Cards */}
@@ -159,6 +333,9 @@ export default function PedidosPage() {
             </p>
             <p className="text-green-600 text-sm font-medium">
               {stats?.entregues} pedidos entregues
+            </p>
+            <p className="text-gray-600 text-sm mt-2">
+              Total de {stats?.totalPedidos} pedidos
             </p>
           </div>
 
