@@ -115,7 +115,7 @@ export const createProdutoSchema = z.object({
 
   categoriaId: z
     .string({ message: "Categoria é obrigatória" })
-    .uuid("Categoria inválida"),
+    .cuid("Categoria inválida"),
 
   imagem: z.string().optional().nullable(),
 
@@ -128,7 +128,7 @@ export const createProdutoSchema = z.object({
 export const itemPedidoSchema = z.object({
   produtoId: z
     .string({ message: "Produto é obrigatório" })
-    .uuid("Produto inválido"),
+    .cuid("Produto inválido"),
 
   quantidade: z
     .number({ message: "Quantidade é obrigatória" })
@@ -142,7 +142,7 @@ export const itemPedidoSchema = z.object({
 export const createPedidoSchema = z.object({
   clienteId: z
     .string({ message: "Cliente é obrigatório" })
-    .uuid("Cliente inválido"),
+    .cuid("Cliente inválido"),
 
   itens: z
     .array(itemPedidoSchema, { message: "Itens são obrigatórios" })
