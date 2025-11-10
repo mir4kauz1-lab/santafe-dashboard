@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { addCorsHeaders, handleOptions } from "@/lib/cors";
+import bcrypt from "bcryptjs";
+import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -59,8 +61,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Verifica senha (Em produção, use bcrypt.compare!)
-    if (cliente.senha !== senha) {
+    // Verifica senha com bcrypt
+    const senhaValida = await bcrypt.compare(senha, cliente.senha);
+
+    if (!senhaValida) {
       return NextResponse.json(
         {
           success: false,
@@ -70,10 +74,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Login bem-sucedido
+    // Login bem-sucedido - gera tokens JWT
+    const accessToken = generateAccessToken(
+      cliente.id,
+      cliente.email,
+      cliente.nome
+    );
+    const refreshToken = generateRefreshToken(
+      cliente.id,
+      cliente.email,
+      cliente.nome
+    );
+
     const response = NextResponse.json({
       success: true,
       message: "Login realizado com sucesso!",
+      accessToken,
+      refreshToken,
       cliente: {
         id: cliente.id,
         nome: cliente.nome,

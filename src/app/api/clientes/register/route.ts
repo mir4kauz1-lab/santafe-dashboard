@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { addCorsHeaders, handleOptions } from "@/lib/cors";
+import bcrypt from "bcryptjs";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -60,13 +61,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // Hash da senha com bcrypt
+    const saltRounds = 10;
+    const senhaHash = await bcrypt.hash(senha, saltRounds);
+
     // Cria o cliente
-    // AVISO: Em produção, use bcrypt para hash da senha!
     const novoCliente = await prisma.cliente.create({
       data: {
         nome,
         email,
-        senha, // TODO: Hash com bcrypt em produção
+        senha: senhaHash,
         telefone: telefone || null,
         endereco: endereco || null,
       },

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import bcrypt from "bcryptjs";
 
 export async function POST() {
   try {
@@ -14,11 +15,12 @@ export async function POST() {
     }
 
     // Cria usuário admin
+    const senhaHashAdmin = await bcrypt.hash("admin123", 10);
     const admin = await prisma.usuario.create({
       data: {
         nome: "Administrador",
         email: "admin@santafe.com",
-        senha: "admin123", // ATENÇÃO: Em produção, use bcrypt para hash da senha!
+        senha: senhaHashAdmin,
         role: "admin",
       },
     });

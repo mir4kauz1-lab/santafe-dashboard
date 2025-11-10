@@ -1,21 +1,27 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import bcrypt from "bcryptjs";
+import { requireAuth } from "@/lib/jwt";
 
-// GET - Buscar perfil do cliente
+// GET - Buscar perfil do cliente (requer autenticação JWT)
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const clienteId = searchParams.get("id");
+    // Verifica autenticação
+    const authHeader = request.headers.get("Authorization");
+    const auth = requireAuth(authHeader);
 
-    if (!clienteId) {
+    if (!auth.authenticated) {
       return NextResponse.json(
         {
           success: false,
-          message: "ID do cliente é obrigatório",
+          message: auth.error,
         },
-        { status: 400 }
+        { status: 401 }
       );
     }
+
+    // Usa o ID do token JWT ao invés do query param
+    const clienteId = auth.user.userId;
 
     const cliente = await prisma.cliente.findUnique({
       where: { id: clienteId },
@@ -57,21 +63,28 @@ export async function GET(request: Request) {
   }
 }
 
-// PUT - Atualizar perfil do cliente
+// PUT - Atualizar perfil do cliente (requer autenticação JWT)
 export async function PUT(request: Request) {
   try {
-    const { id, nome, telefone, endereco, senhaAtual, novaSenha } =
-      await request.json();
+    // Verifica autenticação
+    const authHeader = request.headers.get("Authorization");
+    const auth = requireAuth(authHeader);
 
-    if (!id) {
+    if (!auth.authenticated) {
       return NextResponse.json(
         {
           success: false,
-          message: "ID do cliente é obrigatório",
+          message: auth.error,
         },
-        { status: 400 }
+        { status: 401 }
       );
     }
+
+    // Usa o ID do token JWT
+    const id = auth.user.userId;
+
+    const { nome, telefone, endereco, senhaAtual, novaSenha } =
+      await request.json();
 
     // Busca cliente atual
     const cliente = await prisma.cliente.findUnique({
@@ -109,7 +122,10 @@ export async function PUT(request: Request) {
         );
       }
 
-      if (cliente.senha !== senhaAtual) {
+      // Verifica senha atual com bcrypt
+      const senhaValida = await bcrypt.compare(senhaAtual, cliente.senha || "");
+
+      if (!senhaValida) {
         return NextResponse.json(
           {
             success: false,
@@ -130,6 +146,11 @@ export async function PUT(request: Request) {
       }
     }
 
+    // Hash da nova senha se fornecida
+    const senhaParaSalvar = novaSenha
+      ? await bcrypt.hash(novaSenha, 10)
+      : cliente.senha;
+
     // Atualiza o cliente
     const clienteAtualizado = await prisma.cliente.update({
       where: { id },
@@ -137,7 +158,7 @@ export async function PUT(request: Request) {
         nome: nome || cliente.nome,
         telefone: telefone !== undefined ? telefone : cliente.telefone,
         endereco: endereco !== undefined ? endereco : cliente.endereco,
-        senha: novaSenha || cliente.senha,
+        senha: senhaParaSalvar,
       },
       select: {
         id: true,
