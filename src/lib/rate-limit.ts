@@ -1,4 +1,5 @@
 import rateLimit from "express-rate-limit";
+import { NextRequest, NextResponse } from "next/server";
 
 /**
  * Rate limiter para endpoints de autenticação
@@ -15,9 +16,11 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   // Identifica pelo IP
   keyGenerator: (req) => {
-    return req.headers["x-forwarded-for"] as string || 
-           req.headers["x-real-ip"] as string || 
-           "unknown";
+    return (
+      (req.headers["x-forwarded-for"] as string) ||
+      (req.headers["x-real-ip"] as string) ||
+      "unknown"
+    );
   },
 });
 
@@ -30,14 +33,17 @@ export const createLimiter = rateLimit({
   max: 10, // Máximo 10 criações por minuto
   message: {
     success: false,
-    message: "Muitas requisições. Aguarde um momento antes de tentar novamente.",
+    message:
+      "Muitas requisições. Aguarde um momento antes de tentar novamente.",
   },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return req.headers["x-forwarded-for"] as string || 
-           req.headers["x-real-ip"] as string || 
-           "unknown";
+    return (
+      (req.headers["x-forwarded-for"] as string) ||
+      (req.headers["x-real-ip"] as string) ||
+      "unknown"
+    );
   },
 });
 
@@ -55,9 +61,11 @@ export const generalLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return req.headers["x-forwarded-for"] as string || 
-           req.headers["x-real-ip"] as string || 
-           "unknown";
+    return (
+      (req.headers["x-forwarded-for"] as string) ||
+      (req.headers["x-real-ip"] as string) ||
+      "unknown"
+    );
   },
 });
 
@@ -70,14 +78,17 @@ export const uploadLimiter = rateLimit({
   max: 5, // Máximo 5 uploads por minuto
   message: {
     success: false,
-    message: "Muitos uploads. Aguarde um momento antes de enviar mais arquivos.",
+    message:
+      "Muitos uploads. Aguarde um momento antes de enviar mais arquivos.",
   },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return req.headers["x-forwarded-for"] as string || 
-           req.headers["x-real-ip"] as string || 
-           "unknown";
+    return (
+      (req.headers["x-forwarded-for"] as string) ||
+      (req.headers["x-real-ip"] as string) ||
+      "unknown"
+    );
   },
 });
 
@@ -85,10 +96,10 @@ export const uploadLimiter = rateLimit({
  * Middleware helper para Next.js API Routes
  * Converte o rate limiter do Express para Next.js
  */
-export function applyRateLimit(limiter: any) {
-  return (req: any, res: any) =>
+export function applyRateLimit(limiter: ReturnType<typeof rateLimit>) {
+  return (req: NextRequest | Request, res: NextResponse | Response) =>
     new Promise((resolve, reject) => {
-      limiter(req, res, (result: any) => {
+      limiter(req as never, res as never, (result: Error | undefined) => {
         if (result instanceof Error) {
           return reject(result);
         }
