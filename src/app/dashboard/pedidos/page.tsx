@@ -37,18 +37,29 @@ export default function PedidosPage() {
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<StatusFilter>("TODOS");
   const [atualizando, setAtualizando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
 
   const loadPedidos = async () => {
     try {
+      setErro(null);
       const res = await fetch("/api/pedidos");
+
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+
       const data = await res.json();
+
       if (data.success) {
         setPedidos(data.pedidos);
         setPedidosFiltrados(data.pedidos);
         setStats(data.stats);
+      } else {
+        setErro(data.message || "Erro ao carregar pedidos");
       }
     } catch (error) {
       console.error("Erro ao buscar pedidos:", error);
+      setErro("Erro ao conectar com o servidor. Verifique sua conexão.");
     } finally {
       setLoading(false);
     }
@@ -138,16 +149,34 @@ export default function PedidosPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center h-screen bg-gray-50">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
       </div>
     );
   }
 
+  if (erro) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-gray-50 p-8">
+        <div className="text-red-600 text-6xl mb-4">⚠️</div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          Erro ao carregar pedidos
+        </h2>
+        <p className="text-gray-600 mb-6">{erro}</p>
+        <button
+          onClick={loadPedidos}
+          className="px-6 py-3 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
+        >
+          Tentar Novamente
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-8">
+    <div className="p-8 min-h-screen bg-gray-50 overflow-x-hidden">
       {/* Header com Search */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-8 gap-4">
         <div className="flex-1 max-w-md">
           <div className="relative">
             <input
@@ -155,7 +184,7 @@ export default function PedidosPage() {
               placeholder="Buscar por cliente, produto ou pedido..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg border-0 focus:ring-2 focus:ring-violet-500 outline-none"
+              className="w-full pl-10 pr-4 py-2 bg-white rounded-lg border border-gray-200 focus:ring-2 focus:ring-violet-500 focus:border-transparent outline-none transition-all"
             />
             <svg
               className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
@@ -225,8 +254,14 @@ export default function PedidosPage() {
         {/* Coluna Esquerda - Lista de Pedidos */}
         <div className="lg:col-span-2 space-y-4">
           {pedidosFiltrados.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center">
+            <div className="bg-white rounded-2xl p-12 text-center shadow-sm">
+              <div className="text-6xl mb-4">📦</div>
               <p className="text-gray-500 text-lg">Nenhum pedido encontrado</p>
+              {busca && (
+                <p className="text-gray-400 text-sm mt-2">
+                  Tente buscar com outros termos
+                </p>
+              )}
             </div>
           ) : (
             pedidosFiltrados.map((pedido) => {
@@ -236,28 +271,28 @@ export default function PedidosPage() {
               return (
                 <div
                   key={pedido.idCompleto}
-                  className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-4">
                     <div
-                      className="flex items-center gap-4 flex-1 cursor-pointer"
+                      className="flex items-center gap-4 flex-1 cursor-pointer min-w-0"
                       onClick={() =>
                         router.push(`/dashboard/pedidos/${pedido.idCompleto}`)
                       }
                     >
-                      <div className="text-5xl">{pedido.imagem}</div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-gray-900">
+                      <div className="text-5xl shrink-0">{pedido.imagem}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold text-gray-900 truncate">
                             Pedido #{pedido.id}
                           </h3>
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-medium ${pedido.statusColor}`}
+                            className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${pedido.statusColor}`}
                           >
                             {pedido.status}
                           </span>
                         </div>
-                        <p className="text-gray-600 text-sm mt-1">
+                        <p className="text-gray-600 text-sm mt-1 truncate">
                           {pedido.cliente} • {pedido.produto}
                         </p>
                         <p className="text-violet-600 font-bold mt-1">
@@ -265,17 +300,17 @@ export default function PedidosPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       {proximoStatus && textoProximo && (
                         <button
                           onClick={() =>
                             atualizarStatus(pedido.idCompleto, proximoStatus)
                           }
                           disabled={atualizando === pedido.idCompleto}
-                          className="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                          className="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
                         >
                           {atualizando === pedido.idCompleto ? (
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mx-auto"></div>
                           ) : (
                             textoProximo
                           )}
@@ -288,7 +323,7 @@ export default function PedidosPage() {
                               atualizarStatus(pedido.idCompleto, "CANCELADO")
                             }
                             disabled={atualizando === pedido.idCompleto}
-                            className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                            className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
                           >
                             Cancelar
                           </button>
@@ -297,7 +332,7 @@ export default function PedidosPage() {
                         onClick={() =>
                           router.push(`/dashboard/pedidos/${pedido.idCompleto}`)
                         }
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors shrink-0"
                       >
                         <svg
                           className="w-5 h-5 text-gray-600"
