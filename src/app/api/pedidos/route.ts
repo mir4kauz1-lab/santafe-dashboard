@@ -117,6 +117,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    console.log("🔵 [PEDIDOS] Iniciando criação de pedido");
+
     // Verifica rate limit para criação de pedidos
     const identifier = getRequestIdentifier(request);
     const rateLimit = checkRateLimit(
@@ -126,6 +128,7 @@ export async function POST(request: Request) {
     );
 
     if (!rateLimit.allowed) {
+      console.log("⚠️ [PEDIDOS] Rate limit excedido");
       return NextResponse.json(
         {
           success: false,
@@ -137,10 +140,16 @@ export async function POST(request: Request) {
 
     // Valida dados com Zod
     const body = await request.json();
+    console.log("📦 [PEDIDOS] Body recebido:", JSON.stringify(body, null, 2));
+
     const { clienteId, itens, observacao } = validateData(
       createPedidoSchema,
       body
     );
+
+    console.log("✅ [PEDIDOS] Validação Zod OK");
+    console.log("👤 [PEDIDOS] Cliente ID:", clienteId);
+    console.log("📋 [PEDIDOS] Itens:", JSON.stringify(itens, null, 2));
 
     // Define tipo para os itens
     interface ItemPedido {
@@ -154,6 +163,7 @@ export async function POST(request: Request) {
     });
 
     if (!cliente) {
+      console.log("❌ [PEDIDOS] Cliente não encontrado:", clienteId);
       return NextResponse.json(
         {
           success: false,
@@ -163,8 +173,12 @@ export async function POST(request: Request) {
       );
     }
 
+    console.log("✅ [PEDIDOS] Cliente encontrado:", cliente.nome);
+
     // Valida produtos e estoque
     const produtosIds = (itens as ItemPedido[]).map((item) => item.produtoId);
+    console.log("🔍 [PEDIDOS] Buscando produtos:", produtosIds);
+
     const produtos = await prisma.produto.findMany({
       where: {
         id: { in: produtosIds },
@@ -172,7 +186,17 @@ export async function POST(request: Request) {
       },
     });
 
+    console.log(
+      `✅ [PEDIDOS] Produtos encontrados: ${produtos.length}/${produtosIds.length}`
+    );
+
     if (produtos.length !== produtosIds.length) {
+      console.log("❌ [PEDIDOS] Produtos não encontrados ou inativos");
+      console.log("IDs solicitados:", produtosIds);
+      console.log(
+        "IDs encontrados:",
+        produtos.map((p) => p.id)
+      );
       return NextResponse.json(
         {
           success: false,
@@ -217,6 +241,7 @@ export async function POST(request: Request) {
     });
 
     // Cria o pedido com transação
+    console.log("💾 [PEDIDOS] Iniciando transação no banco...");
     const pedido = await prisma.$transaction(async (tx) => {
       // Cria o pedido
       const novoPedido = await tx.pedido.create({
@@ -254,7 +279,10 @@ export async function POST(request: Request) {
       return novoPedido;
     });
 
+    console.log("✅ [PEDIDOS] Pedido criado com sucesso:", pedido.id);
+
     // Registra auditoria de criação de pedido (não-bloqueante)
+    console.log("📝 [PEDIDOS] Registrando auditoria...");
     try {
       await auditService.logCreate(
         {
@@ -275,6 +303,7 @@ export async function POST(request: Request) {
           })),
         }
       );
+      console.log("✅ [PEDIDOS] Auditoria registrada com sucesso");
     } catch (auditError) {
       // Log do erro mas não falha a requisição
       console.error(
@@ -283,6 +312,7 @@ export async function POST(request: Request) {
       );
     }
 
+    console.log("🎉 [PEDIDOS] Retornando resposta de sucesso");
     return NextResponse.json(
       {
         success: true,
@@ -303,7 +333,8 @@ export async function POST(request: Request) {
       { status: 201, headers: corsHeaders() }
     );
   } catch (error) {
-    console.error("Erro ao criar pedido:", error);
+    console.error("❌ [PEDIDOS] ERRO CRÍTICO:", error);
+    console.error("Stack trace:", error instanceof Error ? error.stack : "N/A");
     return NextResponse.json(
       {
         success: false,
