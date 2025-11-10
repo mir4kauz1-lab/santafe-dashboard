@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { addCorsHeaders, handleOptions } from "@/lib/cors";
+import {
+  sanitizeUUID,
+  sanitizeString,
+  sanitizeSearchTerm,
+  sanitizePagination,
+  validateQueryParams,
+  paginationSchema,
+} from "@/lib/sanitization";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -213,9 +221,21 @@ export async function DELETE(request: Request) {
       );
     }
 
+    // Valida UUID
+    const sanitizedId = sanitizeUUID(id);
+    if (!sanitizedId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "ID do produto inválido",
+        },
+        { status: 400 }
+      );
+    }
+
     // Verifica se produto existe
     const produto = await prisma.produto.findUnique({
-      where: { id },
+      where: { id: sanitizedId },
     });
 
     if (!produto) {
@@ -230,7 +250,7 @@ export async function DELETE(request: Request) {
 
     // Soft delete - apenas marca como inativo
     await prisma.produto.update({
-      where: { id },
+      where: { id: sanitizedId },
       data: { ativo: false },
     });
 

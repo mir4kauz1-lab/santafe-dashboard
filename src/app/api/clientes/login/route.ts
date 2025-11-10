@@ -9,6 +9,7 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { loginClienteSchema, validateData } from "@/lib/validations";
+import securityLogger, { SecurityEventType } from "@/lib/security-logger";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -26,6 +27,19 @@ export async function POST(request: Request) {
     );
 
     if (!rateLimit.allowed) {
+      // Log de rate limit excedido
+      securityLogger.warning(
+        SecurityEventType.RATE_LIMIT_EXCEEDED,
+        "Rate limit excedido em tentativa de login",
+        {
+          request,
+          details: {
+            identifier,
+            attemptsRemaining: rateLimit.remaining,
+          },
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -55,6 +69,17 @@ export async function POST(request: Request) {
 
     // Verifica se cliente existe
     if (!cliente) {
+      // Log de tentativa de login falha
+      securityLogger.warning(
+        SecurityEventType.LOGIN_FAILED,
+        "Tentativa de login com email não cadastrado",
+        {
+          request,
+          userEmail: email,
+          details: { reason: "email_not_found" },
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -80,6 +105,18 @@ export async function POST(request: Request) {
     const senhaValida = await bcrypt.compare(senha, cliente.senha);
 
     if (!senhaValida) {
+      // Log de senha incorreta
+      securityLogger.warning(
+        SecurityEventType.LOGIN_FAILED,
+        "Tentativa de login com senha incorreta",
+        {
+          request,
+          userId: cliente.id,
+          userEmail: cliente.email,
+          details: { reason: "invalid_password" },
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -101,6 +138,18 @@ export async function POST(request: Request) {
       cliente.nome
     );
 
+    // Log de login bem-sucedido
+    securityLogger.info(
+      SecurityEventType.LOGIN_SUCCESS,
+      "Login realizado com sucesso",
+      {
+        request,
+        userId: cliente.id,
+        userEmail: cliente.email,
+        details: { userName: cliente.nome },
+      }
+    );
+
     const response = NextResponse.json({
       success: true,
       message: "Login realizado com sucesso!",
@@ -119,6 +168,21 @@ export async function POST(request: Request) {
     return addCorsHeaders(response);
   } catch (error) {
     console.error("Erro ao fazer login:", error);
+
+    // Log de erro do servidor
+    securityLogger.error(
+      SecurityEventType.SERVER_ERROR,
+      "Erro no processo de login",
+      {
+        request,
+        error: error instanceof Error ? error : undefined,
+        details: {
+          errorMessage:
+            error instanceof Error ? error.message : "Erro desconhecido",
+        },
+      }
+    );
+
     const errorResponse = NextResponse.json(
       {
         success: false,

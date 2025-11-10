@@ -115,3 +115,41 @@ enum StatusPedido {
   ENTREGUE
   CANCELADO
 }
+
+// Model de Auditoria
+model AuditLog {
+  id          String         @id @default(cuid())
+  timestamp   DateTime       @default(now())
+  userId      String?        // ID do usuário (admin ou cliente)
+  userEmail   String?        // Email do usuário
+  userType    String?        // "admin", "cliente", "system"
+  action      AuditAction    // Tipo de ação
+  entityType  String         // "produto", "pedido", "cliente", "categoria"
+  entityId    String?        // ID da entidade afetada
+  changes     Json?          // Objeto JSON com o que mudou (antes/depois)
+  ip          String?        // IP do cliente
+  userAgent   String?        // User Agent do browser/app
+  endpoint    String?        // Endpoint da API chamado
+  method      String?        // HTTP method (GET, POST, PUT, DELETE)
+  success     Boolean        @default(true) // Se a operação foi bem-sucedida
+  errorMessage String?       // Mensagem de erro, se houver
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([timestamp])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+// Enum para Ações de Auditoria
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  READ
+  LOGIN
+  LOGOUT
+  REGISTER
+  PASSWORD_CHANGE
+  STATUS_CHANGE
+}
