@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { corsHeaders, handleOptions } from "@/lib/cors";
+import {
+  checkRateLimit,
+  getRequestIdentifier,
+  RATE_LIMITS,
+} from "@/lib/rate-limit";
 
 // Handle OPTIONS for CORS
 export async function OPTIONS() {
@@ -110,6 +115,24 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    // Verifica rate limit para criação de pedidos
+    const identifier = getRequestIdentifier(request);
+    const rateLimit = checkRateLimit(
+      `create-order:${identifier}`,
+      RATE_LIMITS.CREATE.maxRequests,
+      RATE_LIMITS.CREATE.windowMs
+    );
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: RATE_LIMITS.CREATE.message,
+        },
+        { status: 429, headers: corsHeaders() }
+      );
+    }
+
     const body = await request.json();
     const { clienteId, itens, observacao } = body;
 

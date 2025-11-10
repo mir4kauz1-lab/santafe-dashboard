@@ -1,109 +1,112 @@
-import rateLimit from "express-rate-limit";
-import { NextRequest, NextResponse } from "next/server";
+/**
+ * Sistema de rate limiting para Next.js API Routes
+ * Proteção contra abuso de APIs e ataques DDoS
+ */
+
+interface RateLimitStore {
+  [key: string]: {
+    count: number;
+    resetTime: number;
+  };
+}
+
+const store: RateLimitStore = {};
 
 /**
- * Rate limiter para endpoints de autenticação
- * Mais restritivo para prevenir ataques de força bruta
+ * Verifica rate limit e retorna se a requisição deve ser permitida
  */
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // Máximo 5 tentativas por 15 minutos
-  message: {
-    success: false,
-    message: "Muitas tentativas de login. Tente novamente em 15 minutos.",
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  // Identifica pelo IP
-  keyGenerator: (req) => {
-    return (
-      (req.headers["x-forwarded-for"] as string) ||
-      (req.headers["x-real-ip"] as string) ||
-      "unknown"
-    );
-  },
-});
+export function checkRateLimit(
+  identifier: string,
+  maxRequests: number,
+  windowMs: number
+): { allowed: boolean; remaining: number; resetTime: number } {
+  const now = Date.now();
+  const record = store[identifier];
+
+  // Se não existe ou expirou, cria novo
+  if (!record || now > record.resetTime) {
+    store[identifier] = {
+      count: 1,
+      resetTime: now + windowMs,
+    };
+    return {
+      allowed: true,
+      remaining: maxRequests - 1,
+      resetTime: now + windowMs,
+    };
+  }
+
+  // Incrementa contador
+  record.count++;
+
+  // Verifica se excedeu o limite
+  if (record.count > maxRequests) {
+    return {
+      allowed: false,
+      remaining: 0,
+      resetTime: record.resetTime,
+    };
+  }
+
+  return {
+    allowed: true,
+    remaining: maxRequests - record.count,
+    resetTime: record.resetTime,
+  };
+}
 
 /**
- * Rate limiter para criação de recursos (POST)
- * Previne spam e abuso
+ * Extrai identificador da requisição (IP)
  */
-export const createLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minuto
-  max: 10, // Máximo 10 criações por minuto
-  message: {
-    success: false,
-    message:
-      "Muitas requisições. Aguarde um momento antes de tentar novamente.",
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => {
-    return (
-      (req.headers["x-forwarded-for"] as string) ||
-      (req.headers["x-real-ip"] as string) ||
-      "unknown"
-    );
-  },
-});
+export function getRequestIdentifier(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+  return forwarded || realIp || "unknown";
+}
 
 /**
- * Rate limiter geral para APIs
- * Proteção básica contra DDoS
+ * Configurações de rate limit pré-definidas
  */
-export const generalLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minuto
-  max: 60, // Máximo 60 requisições por minuto
-  message: {
-    success: false,
-    message: "Muitas requisições. Por favor, tente novamente mais tarde.",
+export const RATE_LIMITS = {
+  // Login/Register: 5 tentativas por 15 minutos
+  AUTH: {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000,
+    message: "Muitas tentativas. Tente novamente em 15 minutos.",
   },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => {
-    return (
-      (req.headers["x-forwarded-for"] as string) ||
-      (req.headers["x-real-ip"] as string) ||
-      "unknown"
-    );
+
+  // Criação de recursos: 10 por minuto
+  CREATE: {
+    maxRequests: 10,
+    windowMs: 60 * 1000,
+    message: "Muitas requisições. Aguarde um momento.",
   },
-});
+
+  // APIs gerais: 60 por minuto
+  GENERAL: {
+    maxRequests: 60,
+    windowMs: 60 * 1000,
+    message: "Muitas requisições. Tente novamente mais tarde.",
+  },
+
+  // Upload: 5 por minuto
+  UPLOAD: {
+    maxRequests: 5,
+    windowMs: 60 * 1000,
+    message: "Muitos uploads. Aguarde um momento.",
+  },
+};
 
 /**
- * Rate limiter para upload de arquivos
- * Mais restritivo devido ao tamanho dos arquivos
+ * Limpa registros antigos periodicamente (garbage collection)
  */
-export const uploadLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minuto
-  max: 5, // Máximo 5 uploads por minuto
-  message: {
-    success: false,
-    message:
-      "Muitos uploads. Aguarde um momento antes de enviar mais arquivos.",
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => {
-    return (
-      (req.headers["x-forwarded-for"] as string) ||
-      (req.headers["x-real-ip"] as string) ||
-      "unknown"
-    );
-  },
-});
-
-/**
- * Middleware helper para Next.js API Routes
- * Converte o rate limiter do Express para Next.js
- */
-export function applyRateLimit(limiter: ReturnType<typeof rateLimit>) {
-  return (req: NextRequest | Request, res: NextResponse | Response) =>
-    new Promise((resolve, reject) => {
-      limiter(req as never, res as never, (result: Error | undefined) => {
-        if (result instanceof Error) {
-          return reject(result);
-        }
-        return resolve(result);
-      });
+if (typeof setInterval !== "undefined") {
+  setInterval(() => {
+    const now = Date.now();
+    Object.keys(store).forEach((key) => {
+      if (now > store[key].resetTime) {
+        delete store[key];
+      }
     });
+  }, 60 * 1000); // Limpa a cada 1 minuto
 }

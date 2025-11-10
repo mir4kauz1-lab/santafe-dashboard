@@ -3,6 +3,11 @@ import prisma from "@/lib/prisma";
 import { addCorsHeaders, handleOptions } from "@/lib/cors";
 import bcrypt from "bcryptjs";
 import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
+import {
+  checkRateLimit,
+  getRequestIdentifier,
+  RATE_LIMITS,
+} from "@/lib/rate-limit";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -11,6 +16,24 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   try {
+    // Verifica rate limit
+    const identifier = getRequestIdentifier(request);
+    const rateLimit = checkRateLimit(
+      `login:${identifier}`,
+      RATE_LIMITS.AUTH.maxRequests,
+      RATE_LIMITS.AUTH.windowMs
+    );
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: RATE_LIMITS.AUTH.message,
+        },
+        { status: 429 }
+      );
+    }
+
     const { email, senha } = await request.json();
 
     // Valida campos obrigatórios
