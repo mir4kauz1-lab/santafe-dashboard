@@ -254,26 +254,34 @@ export async function POST(request: Request) {
       return novoPedido;
     });
 
-    // Registra auditoria de criação de pedido
-    await auditService.logCreate(
-      {
-        request,
-        userId: clienteId,
-        userEmail: cliente.email,
-        userType: "cliente",
-      },
-      "pedido",
-      pedido.id,
-      {
-        total: pedido.total.toNumber(),
-        status: pedido.status,
-        itensCount: pedido.itens.length,
-        produtos: pedido.itens.map((item) => ({
-          produtoId: item.produtoId,
-          quantidade: item.quantidade,
-        })),
-      }
-    );
+    // Registra auditoria de criação de pedido (não-bloqueante)
+    try {
+      await auditService.logCreate(
+        {
+          request,
+          userId: clienteId,
+          userEmail: cliente.email,
+          userType: "cliente",
+        },
+        "pedido",
+        pedido.id,
+        {
+          total: pedido.total.toNumber(),
+          status: pedido.status,
+          itensCount: pedido.itens.length,
+          produtos: pedido.itens.map((item) => ({
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+          })),
+        }
+      );
+    } catch (auditError) {
+      // Log do erro mas não falha a requisição
+      console.error(
+        "⚠️ Erro ao registrar auditoria (não crítico):",
+        auditError
+      );
+    }
 
     return NextResponse.json(
       {

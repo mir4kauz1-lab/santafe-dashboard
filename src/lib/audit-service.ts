@@ -59,11 +59,18 @@ function getUrlInfo(request: NextRequest | Request): {
   endpoint: string;
   method: string;
 } {
-  const url = new URL(request.url);
-  return {
-    endpoint: url.pathname,
-    method: request.method,
-  };
+  try {
+    const url = new URL(request.url);
+    return {
+      endpoint: url.pathname,
+      method: request.method,
+    };
+  } catch {
+    return {
+      endpoint: "unknown",
+      method: request.method || "unknown",
+    };
+  }
 }
 
 /**
@@ -107,6 +114,12 @@ class AuditService {
     } catch (error) {
       // Não queremos que erros de auditoria quebrem a aplicação
       console.error("❌ Erro ao registrar auditoria:", error);
+      console.error("Context:", {
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: entry.action,
+        entityType: entry.entityType,
+      });
     }
   }
 
