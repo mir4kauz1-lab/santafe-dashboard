@@ -10,10 +10,10 @@ export async function OPTIONS() {
 // GET - Buscar detalhes de um pedido específico
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     const pedido = await prisma.pedido.findUnique({
       where: { id },
@@ -109,10 +109,10 @@ export async function GET(
 // PUT - Atualizar status do pedido
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await request.json();
     const { status, observacao } = body;
 
@@ -222,10 +222,10 @@ export async function PUT(
 // DELETE - Cancelar/deletar pedido
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     // Verifica se o pedido existe
     const pedido = await prisma.pedido.findUnique({
