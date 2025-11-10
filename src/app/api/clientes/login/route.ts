@@ -8,6 +8,7 @@ import {
   getRequestIdentifier,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { loginClienteSchema, validateData } from "@/lib/validations";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -34,18 +35,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, senha } = await request.json();
-
-    // Valida campos obrigatórios
-    if (!email || !senha) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Email e senha são obrigatórios",
-        },
-        { status: 400 }
-      );
-    }
+    // Valida dados com Zod
+    const body = await request.json();
+    const { email, senha } = validateData(loginClienteSchema, body);
 
     // Busca cliente no banco
     const cliente = await prisma.cliente.findUnique({

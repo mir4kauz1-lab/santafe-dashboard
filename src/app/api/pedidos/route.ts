@@ -6,6 +6,7 @@ import {
   getRequestIdentifier,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { createPedidoSchema, validateData } from "@/lib/validations";
 
 // Handle OPTIONS for CORS
 export async function OPTIONS() {
@@ -133,24 +134,17 @@ export async function POST(request: Request) {
       );
     }
 
+    // Valida dados com Zod
     const body = await request.json();
-    const { clienteId, itens, observacao } = body;
+    const { clienteId, itens, observacao } = validateData(
+      createPedidoSchema,
+      body
+    );
 
     // Define tipo para os itens
     interface ItemPedido {
       produtoId: string;
       quantidade: number;
-    }
-
-    // Validação básica
-    if (!clienteId || !itens || !Array.isArray(itens) || itens.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Cliente e itens são obrigatórios",
-        },
-        { status: 400, headers: corsHeaders() }
-      );
     }
 
     // Verifica se o cliente existe

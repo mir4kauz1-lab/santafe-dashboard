@@ -7,6 +7,7 @@ import {
   getRequestIdentifier,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { registerClienteSchema, validateData } from "@/lib/validations";
 
 // Handler para requisições OPTIONS (preflight CORS)
 export async function OPTIONS() {
@@ -33,41 +34,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const { nome, email, senha, telefone, endereco } = await request.json();
-
-    // Valida campos obrigatórios
-    if (!nome || !email || !senha) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Nome, email e senha são obrigatórios",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Valida formato do email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Email inválido",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Valida tamanho da senha
-    if (senha.length < 6) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "A senha deve ter no mínimo 6 caracteres",
-        },
-        { status: 400 }
-      );
-    }
+    // Valida dados com Zod
+    const body = await request.json();
+    const { nome, email, senha, telefone, endereco } = validateData(
+      registerClienteSchema,
+      body
+    );
 
     // Verifica se o email já existe
     const clienteExistente = await prisma.cliente.findUnique({
