@@ -6,7 +6,8 @@ import { useRouter, useParams } from "next/navigation";
 interface ItemPedido {
   id: string;
   quantidade: number;
-  precoUnitario: number;
+  precoUnit: number;
+  subtotal: number;
   produto: {
     id: string;
     nome: string;
@@ -263,12 +264,12 @@ export default function PedidoDetalhePage() {
                       Quantidade: {item.quantidade}
                     </p>
                     <p className="text-gray-600 text-sm">
-                      Preço unitário: R$ {item.precoUnitario.toFixed(2)}
+                      Preço unitário: R$ {item.precoUnit.toFixed(2)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-violet-600 font-bold text-lg">
-                      R$ {(item.quantidade * item.precoUnitario).toFixed(2)}
+                      R$ {item.subtotal.toFixed(2)}
                     </p>
                   </div>
                 </div>
