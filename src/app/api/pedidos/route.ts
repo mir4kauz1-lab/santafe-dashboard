@@ -7,6 +7,7 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { createPedidoSchema, validateData } from "@/lib/validations";
+import auditService from "@/lib/audit-service";
 
 // Handle OPTIONS for CORS
 export async function OPTIONS() {
@@ -252,6 +253,27 @@ export async function POST(request: Request) {
 
       return novoPedido;
     });
+
+    // Registra auditoria de criação de pedido
+    await auditService.logCreate(
+      {
+        request,
+        userId: clienteId,
+        userEmail: cliente.email,
+        userType: "cliente",
+      },
+      "pedido",
+      pedido.id,
+      {
+        total: pedido.total.toNumber(),
+        status: pedido.status,
+        itensCount: pedido.itens.length,
+        produtos: pedido.itens.map((item) => ({
+          produtoId: item.produtoId,
+          quantidade: item.quantidade,
+        })),
+      }
+    );
 
     return NextResponse.json(
       {
