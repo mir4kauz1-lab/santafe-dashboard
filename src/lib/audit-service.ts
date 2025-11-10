@@ -94,6 +94,18 @@ class AuditService {
 
       const urlInfo = getUrlInfo(request);
 
+      // Sanitiza changes para garantir que é serializável
+      let sanitizedChanges: object | undefined;
+      if (changes) {
+        try {
+          // Tenta serializar e desserializar para garantir que é JSON válido
+          sanitizedChanges = JSON.parse(JSON.stringify(changes));
+        } catch {
+          // Se falhar, usa versão simplificada
+          sanitizedChanges = { error: "Unable to serialize changes" };
+        }
+      }
+
       await prisma.auditLog.create({
         data: {
           userId,
@@ -102,7 +114,7 @@ class AuditService {
           action,
           entityType,
           entityId,
-          changes: changes ? (changes as object) : undefined,
+          changes: sanitizedChanges,
           ip: getClientIp(request),
           userAgent: getUserAgent(request),
           endpoint: urlInfo.endpoint,
