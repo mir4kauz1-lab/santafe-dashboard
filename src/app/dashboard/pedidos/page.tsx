@@ -38,6 +38,9 @@ export default function PedidosPage() {
   const [statusFiltro, setStatusFiltro] = useState<StatusFilter>("TODOS");
   const [atualizando, setAtualizando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [topProdutos, setTopProdutos] = useState<
+    Array<{ nome: string; quantidade: number }>
+  >([]);
 
   const loadPedidos = async () => {
     try {
@@ -54,6 +57,23 @@ export default function PedidosPage() {
         setPedidos(data.pedidos);
         setPedidosFiltrados(data.pedidos);
         setStats(data.stats);
+
+        // Calcular top produtos a partir dos pedidos reais
+        const produtosCount: Record<string, number> = {};
+
+        data.pedidos.forEach((pedido: Pedido) => {
+          // Assumindo que cada pedido tem informações sobre os produtos
+          const produtoNome = pedido.produto || "Produto";
+          produtosCount[produtoNome] = (produtosCount[produtoNome] || 0) + 1;
+        });
+
+        // Converter para array e ordenar
+        const topProdutosArray = Object.entries(produtosCount)
+          .map(([nome, quantidade]) => ({ nome, quantidade }))
+          .sort((a, b) => b.quantidade - a.quantidade)
+          .slice(0, 4);
+
+        setTopProdutos(topProdutosArray);
       } else {
         setErro(data.message || "Erro ao carregar pedidos");
       }
@@ -138,14 +158,10 @@ export default function PedidosPage() {
     }
   };
 
-  const topProdutos = [
-    { nome: "Coca-Cola", valor: 100 },
-    { nome: "Picanha", valor: 45 },
-    { nome: "Pão Francês", valor: 40 },
-    { nome: "Banana", valor: 25 },
-  ];
-
-  const maxValor = Math.max(...topProdutos.map((p) => p.valor));
+  const maxQuantidade =
+    topProdutos.length > 0
+      ? Math.max(...topProdutos.map((p) => p.quantidade))
+      : 1;
 
   if (loading) {
     return (
@@ -420,21 +436,35 @@ export default function PedidosPage() {
               Top Produtos
             </h2>
             <div className="space-y-4">
-              {topProdutos.map((produto, index) => (
-                <div key={index}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-gray-700 font-medium">
-                      {produto.nome}
-                    </span>
+              {topProdutos.length === 0 ? (
+                <p className="text-gray-500 text-center py-8">
+                  Nenhum produto vendido ainda
+                </p>
+              ) : (
+                topProdutos.map((produto, index) => (
+                  <div key={index}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-gray-700 font-medium">
+                        {produto.nome}
+                      </span>
+                      <span className="text-gray-500 text-sm">
+                        {produto.quantidade}{" "}
+                        {produto.quantidade === 1 ? "pedido" : "pedidos"}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div
+                        className="bg-violet-600 h-2.5 rounded-full transition-all duration-500"
+                        style={{
+                          width: `${
+                            (produto.quantidade / maxQuantidade) * 100
+                          }%`,
+                        }}
+                      ></div>
+                    </div>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2.5">
-                    <div
-                      className="bg-violet-600 h-2.5 rounded-full transition-all duration-500"
-                      style={{ width: `${(produto.valor / maxValor) * 100}%` }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
